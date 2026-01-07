@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apex Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg-color: #121212;
+        --main-color: #1a1a1a;
+        --text-color: #fff;
+        --accent-color: #00bcd4;
+        --card-bg: #1f1f1f;
+        --card-hover: #0097a7;
+    }
+    [data-theme="light"] {
+        --bg-color: #f5f5f5;
+        --main-color: #ffffff;
+        --text-color: #121212;
+        --accent-color: #00796b;
+        --card-bg: #ffffff;
+        --card-hover: #004d40;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.4s, color 0.4s; }
+
+    /* Navbar */
+    .navbar { display:flex; justify-content:space-between; align-items:center; padding:1rem 2rem; background:var(--main-color); box-shadow:0 2px 10px rgba(0,0,0,0.5); position:sticky; top:0; z-index:10; flex-wrap:wrap; gap:0.5rem;}
+    .logo { font-size:1.8rem; font-weight:700; color:var(--accent-color); }
+    .controls { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+    .controls label { font-weight:600; }
+    select, button { padding:0.4rem; border-radius:5px; border:none; background-color:var(--main-color); color:var(--text-color); cursor:pointer; transition:0.3s; }
+    select:hover, button:hover { background-color: var(--accent-color); color:var(--bg-color); }
+
+    /* Layout */
+    .container { display:flex; min-height:calc(100vh - 70px); }
+    .sidebar { width:220px; background-color:var(--main-color); padding:1rem; overflow-y:auto; position:sticky; top:70px; height:calc(100vh - 70px); transform:translateX(-20px); opacity:0; animation:slideIn 0.6s forwards;}
+    .sidebar h3 { margin-bottom:1rem; color:var(--accent-color); }
+    .sidebar ul { list-style:none; }
+    .sidebar ul li { padding:0.7rem 0.5rem; cursor:pointer; border-radius:5px; transition:0.3s; }
+    .sidebar ul li:hover, .sidebar ul li.active { background-color: var(--accent-color); color: var(--bg-color); }
+
+    .main-content { flex:1; padding:1rem 2rem; overflow-y:auto; }
+
+    /* News Grid */
+    .news-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; }
+    .news-card { background-color:var(--card-bg); border-radius:10px; overflow:hidden; box-shadow:0 5px 15px rgba(0,0,0,0.5); transition:transform 0.3s, box-shadow 0.3s; display:flex; flex-direction:column; opacity:0; animation:fadeIn 0.6s forwards;}
+    .news-card:hover { transform:translateY(-5px); box-shadow:0 10px 25px rgba(0,0,0,0.7); }
+    .news-card img { width:100%; height:160px; object-fit:cover; }
+    .news-card-content { padding:1rem; flex:1; display:flex; flex-direction:column; justify-content:space-between; }
+    .news-card-content h4 { margin-bottom:0.5rem; }
+    .news-card-content p { flex:1; font-size:0.9rem; margin-bottom:0.5rem; color:#ccc; }
+    .read-more { background-color: var(--accent-color); color: var(--bg-color); padding:0.5rem; text-align:center; border-radius:5px; cursor:pointer; transition:0.3s; }
+    .read-more:hover { background-color: var(--card-hover); }
+
+    /* Trending */
+    .homepage-section { margin-bottom:2rem; }
+    .trending-carousel { display:flex; overflow-x:auto; gap:1rem; padding-bottom:1rem; scroll-behavior:smooth; }
+    .trending-item { min-width:250px; background-color:var(--card-bg); border-radius:10px; padding:1rem; flex-shrink:0; box-shadow:0 5px 15px rgba(0,0,0,0.5); transition:transform 0.3s, opacity 0.3s; opacity:0; animation:fadeIn 0.6s forwards; }
+    .trending-item:hover { transform:scale(1.05); }
+
+    .about { background-color: var(--main-color); padding:1.5rem; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.5); }
+
+    ::-webkit-scrollbar { width:8px; }
+    ::-webkit-scrollbar-thumb { background: var(--accent-color); border-radius:10px; }
+    ::-webkit-scrollbar-track { background: var(--bg-color); }
+
+    @keyframes fadeIn { to { opacity:1; } }
+    @keyframes slideIn { to { transform:translateX(0); opacity:1; } }
+
+    /* Responsive */
+    @media(max-width:900px) {
+        .container { flex-direction:column; }
+        .sidebar { width:100%; height:auto; position:relative; top:0; display:flex; overflow-x:auto; padding:0.5rem; }
+        .sidebar ul { display:flex; flex-direction:row; gap:0.5rem; padding:0; }
+        .sidebar ul li { white-space:nowrap; padding:0.5rem 1rem; }
+    }
+    @media(max-width:1200px) { .news-grid { grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); } }
+    @media(max-width:600px) { .news-grid { grid-template-columns:1fr; } .trending-item { min-width:200px; } }
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- Navbar -->
+<div class="navbar">
+    <div class="logo">Apex Report</div>
+    <div class="controls">
+        <label for="region-selector">Country:</label>
+        <select id="region-selector">
+            <!-- All countries hardcoded (as in previous message) -->
+            <option value="us" selected>United States</option>
+            <option value="in">India</option>
+            <option value="gb">United Kingdom</option>
+            <option value="fr">France</option>
+            <option value="de">Germany</option>
+            <option value="jp">Japan</option>
+            <option value="cn">China</option>
+            <option value="ru">Russia</option>
+            <option value="br">Brazil</option>
+            <option value="za">South Africa</option>
+            <option value="af">Afghanistan</option>
+<option value="al">Albania</option>
+<option value="dz">Algeria</option>
+<option value="ad">Andorra</option>
+<option value="ao">Angola</option>
+<option value="ag">Antigua and Barbuda</option>
+<option value="ar">Argentina</option>
+<option value="am">Armenia</option>
+<option value="au">Australia</option>
+<option value="at">Austria</option>
+<option value="az">Azerbaijan</option>
+<option value="bs">Bahamas</option>
+<option value="bh">Bahrain</option>
+<option value="bd">Bangladesh</option>
+<option value="bb">Barbados</option>
+<option value="by">Belarus</option>
+<option value="be">Belgium</option>
+<option value="bz">Belize</option>
+<option value="bj">Benin</option>
+<option value="bt">Bhutan</option>
+<option value="bo">Bolivia</option>
+<option value="ba">Bosnia and Herzegovina</option>
+<option value="bw">Botswana</option>
+<option value="br">Brazil</option>
+<option value="bn">Brunei</option>
+<option value="bg">Bulgaria</option>
+<option value="bf">Burkina Faso</option>
+<option value="bi">Burundi</option>
+<option value="kh">Cambodia</option>
+<option value="cm">Cameroon</option>
+<option value="ca">Canada</option>
+<option value="cv">Cape Verde</option>
+<option value="cf">Central African Republic</option>
+<option value="td">Chad</option>
+<option value="cl">Chile</option>
+<option value="cn">China</option>
+<option value="co">Colombia</option>
+<option value="km">Comoros</option>
+<option value="cg">Congo (Brazzaville)</option>
+<option value="cd">Congo (Kinshasa)</option>
+<option value="cr">Costa Rica</option>
+<option value="ci">Côte d’Ivoire</option>
+<option value="hr">Croatia</option>
+<option value="cu">Cuba</option>
+<option value="cy">Cyprus</option>
+<option value="cz">Czech Republic</option>
+<option value="dk">Denmark</option>
+<option value="dj">Djibouti</option>
+<option value="dm">Dominica</option>
+<option value="do">Dominican Republic</option>
+<option value="ec">Ecuador</option>
+<option value="eg">Egypt</option>
+<option value="sv">El Salvador</option>
+<option value="gq">Equatorial Guinea</option>
+<option value="er">Eritrea</option>
+<option value="ee">Estonia</option>
+<option value="et">Ethiopia</option>
+<option value="fj">Fiji</option>
+<option value="fi">Finland</option>
+<option value="fr">France</option>
+<option value="ga">Gabon</option>
+<option value="gm">Gambia</option>
+<option value="ge">Georgia</option>
+<option value="de">Germany</option>
+<option value="gh">Ghana</option>
+<option value="gr">Greece</option>
+<option value="gd">Grenada</option>
+<option value="gt">Guatemala</option>
+<option value="gn">Guinea</option>
+<option value="gw">Guinea-Bissau</option>
+<option value="gy">Guyana</option>
+<option value="ht">Haiti</option>
+<option value="hn">Honduras</option>
+<option value="hu">Hungary</option>
+<option value="is">Iceland</option>
+<option value="in">India</option>
+<option value="id">Indonesia</option>
+<option value="ir">Iran</option>
+<option value="iq">Iraq</option>
+<option value="ie">Ireland</option>
+<option value="il">Israel</option>
+<option value="it">Italy</option>
+<option value="jm">Jamaica</option>
+<option value="jp">Japan</option>
+<option value="jo">Jordan</option>
+<option value="kz">Kazakhstan</option>
+<option value="ke">Kenya</option>
+<option value="ki">Kiribati</option>
+<option value="kw">Kuwait</option>
+<option value="kg">Kyrgyzstan</option>
+<option value="la">Laos</option>
+<option value="lv">Latvia</option>
+<option value="lb">Lebanon</option>
+<option value="ls">Lesotho</option>
+<option value="lr">Liberia</option>
+<option value="ly">Libya</option>
+<option value="li">Liechtenstein</option>
+<option value="lt">Lithuania</option>
+<option value="lu">Luxembourg</option>
+<option value="mg">Madagascar</option>
+<option value="mw">Malawi</option>
+<option value="my">Malaysia</option>
+<option value="mv">Maldives</option>
+<option value="ml">Mali</option>
+<option value="mt">Malta</option>
+<option value="mh">Marshall Islands</option>
+<option value="mr">Mauritania</option>
+<option value="mu">Mauritius</option>
+<option value="mx">Mexico</option>
+<option value="fm">Micronesia</option>
+<option value="md">Moldova</option>
+<option value="mc">Monaco</option>
+<option value="mn">Mongolia</option>
+<option value="me">Montenegro</option>
+<option value="ma">Morocco</option>
+<option value="mz">Mozambique</option>
+<option value="mm">Myanmar</option>
+<option value="na">Namibia</option>
+<option value="nr">Nauru</option>
+<option value="np">Nepal</option>
+<option value="nl">Netherlands</option>
+<option value="nz">New Zealand</option>
+<option value="ni">Nicaragua</option>
+<option value="ne">Niger</option>
+<option value="ng">Nigeria</option>
+<option value="kp">North Korea</option>
+<option value="no">Norway</option>
+<option value="om">Oman</option>
+<option value="pk">Pakistan</option>
+<option value="pw">Palau</option>
+<option value="pa">Panama</option>
+<option value="pg">Papua New Guinea</option>
+<option value="py">Paraguay</option>
+<option value="pe">Peru</option>
+<option value="ph">Philippines</option>
+<option value="pl">Poland</option>
+<option value="pt">Portugal</option>
+<option value="qa">Qatar</option>
+<option value="ro">Romania</option>
+<option value="ru">Russia</option>
+<option value="rw">Rwanda</option>
+<option value="kn">Saint Kitts and Nevis</option>
+<option value="lc">Saint Lucia</option>
+<option value="vc">Saint Vincent and the Grenadines</option>
+<option value="ws">Samoa</option>
+<option value="sm">San Marino</option>
+<option value="st">Sao Tome and Principe</option>
+<option value="sa">Saudi Arabia</option>
+<option value="sn">Senegal</option>
+<option value="rs">Serbia</option>
+<option value="sc">Seychelles</option>
+<option value="sl">Sierra Leone</option>
+<option value="sg">Singapore</option>
+<option value="sk">Slovakia</option>
+<option value="si">Slovenia</option>
+<option value="sb">Solomon Islands</option>
+<option value="so">Somalia</option>
+<option value="za">South Africa</option>
+<option value="kr">South Korea</option>
+<option value="ss">South Sudan</option>
+<option value="es">Spain</option>
+<option value="lk">Sri Lanka</option>
+<option value="sd">Sudan</option>
+<option value="sr">Suriname</option>
+<option value="sz">Eswatini</option>
+<option value="se">Sweden</option>
+<option value="ch">Switzerland</option>
+<option value="sy">Syria</option>
+<option value="tw">Taiwan</option>
+<option value="tj">Tajikistan</option>
+<option value="tz">Tanzania</option>
+<option value="th">Thailand</option>
+<option value="tl">Timor-Leste</option>
+<option value="tg">Togo</option>
+<option value="to">Tonga</option>
+<option value="tt">Trinidad and Tobago</option>
+<option value="tn">Tunisia</option>
+<option value="tr">Turkey</option>
+<option value="tm">Turkmenistan</option>
+<option value="tv">Tuvalu</option>
+<option value="ug">Uganda</option>
+<option value="ua">Ukraine</option>
+<option value="ae">United Arab Emirates</option>
+<option value="gb">United Kingdom</option>
+<option value="us">United States</option>
+<option value="uy">Uruguay</option>
+<option value="uz">Uzbekistan</option>
+<option value="vu">Vanuatu</option>
+<option value="va">Vatican City</option>
+<option value="ve">Venezuela</option>
+<option value="vn">Vietnam</option>
+<option value="ye">Yemen</option>
+<option value="zm">Zambia</option>
+<option value="zw">Zimbabwe</option>
+
+        </select>
+
+        <label for="language-selector">Language:</label>
+        <select id="language-selector">
+            <option value="en" selected>English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="hi">Hindi</option>
+            <option value="zh">Chinese</option>
+            <option value="ar">Arabic</option>
+            <option value="ru">Russian</option>
+            <option value="ja">Japanese</option>
+            <option value="pt">Portuguese</option>
+            <label for="language-selector">Language:</label>
+    <option value="af">Afrikaans</option>
+    <option value="ar">Arabic</option>
+    <option value="az">Azerbaijani</option>
+    <option value="be">Belarusian</option>
+    <option value="bg">Bulgarian</option>
+    <option value="bn">Bengali</option>
+    <option value="bs">Bosnian</option>
+    <option value="ca">Catalan</option>
+    <option value="cs">Czech</option>
+    <option value="cy">Welsh</option>
+    <option value="da">Danish</option>
+    <option value="de">German</option>
+    <option value="el">Greek</option>
+    <option value="en" selected>English</option>
+    <option value="eo">Esperanto</option>
+    <option value="es">Spanish</option>
+    <option value="et">Estonian</option>
+    <option value="eu">Basque</option>
+    <option value="fa">Persian</option>
+    <option value="fi">Finnish</option>
+    <option value="fr">French</option>
+    <option value="ga">Irish</option>
+    <option value="gl">Galician</option>
+    <option value="gu">Gujarati</option>
+    <option value="he">Hebrew</option>
+    <option value="hi">Hindi</option>
+    <option value="hr">Croatian</option>
+    <option value="ht">Haitian Creole</option>
+    <option value="hu">Hungarian</option>
+    <option value="hy">Armenian</option>
+    <option value="id">Indonesian</option>
+    <option value="is">Icelandic</option>
+    <option value="it">Italian</option>
+    <option value="ja">Japanese</option>
+    <option value="jv">Javanese</option>
+    <option value="ka">Georgian</option>
+    <option value="kk">Kazakh</option>
+    <option value="km">Khmer</option>
+    <option value="kn">Kannada</option>
+    <option value="ko">Korean</option>
+    <option value="ku">Kurdish</option>
+    <option value="ky">Kyrgyz</option>
+    <option value="lo">Lao</option>
+    <option value="lt">Lithuanian</option>
+    <option value="lv">Latvian</option>
+    <option value="mk">Macedonian</option>
+    <option value="ml">Malayalam</option>
+    <option value="mn">Mongolian</option>
+    <option value="mr">Marathi</option>
+    <option value="ms">Malay</option>
+    <option value="mt">Maltese</option>
+    <option value="my">Burmese</option>
+    <option value="ne">Nepali</option>
+    <option value="nl">Dutch</option>
+    <option value="no">Norwegian</option>
+    <option value="pa">Punjabi</option>
+    <option value="pl">Polish</option>
+    <option value="ps">Pashto</option>
+    <option value="pt">Portuguese</option>
+    <option value="ro">Romanian</option>
+    <option value="ru">Russian</option>
+    <option value="sd">Sindhi</option>
+    <option value="si">Sinhala</option>
+    <option value="sk">Slovak</option>
+    <option value="sl">Slovenian</option>
+    <option value="sm">Samoan</option>
+    <option value="sn">Shona</option>
+    <option value="so">Somali</option>
+    <option value="sq">Albanian</option>
+    <option value="sr">Serbian</option>
+    <option value="st">Sesotho</option>
+    <option value="su">Sundanese</option>
+    <option value="sv">Swedish</option>
+    <option value="sw">Swahili</option>
+    <option value="ta">Tamil</option>
+    <option value="te">Telugu</option>
+    <option value="tg">Tajik</option>
+    <option value="th">Thai</option>
+    <option value="tk">Turkmen</option>
+    <option value="tr">Turkish</option>
+    <option value="uk">Ukrainian</option>
+    <option value="ur">Urdu</option>
+    <option value="uz">Uzbek</option>
+    <option value="vi">Vietnamese</option>
+    <option value="xh">Xhosa</option>
+    <option value="yi">Yiddish</option>
+    <option value="zh">Chinese</option>
+    <option value="zu">Zulu</option>
+</select>
+
+        </select>
+
+        <button id="theme-toggle">Toggle Theme</button>
+    </div>
+</div>
+
+<!-- Main Layout -->
+<div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h3>News Categories</h3>
+        <ul id="news-categories">
+            <li class="active" data-category="general">General</li>
+            <li data-category="world">World</li>
+            <li data-category="technology">Technology</li>
+            <li data-category="sports">Sports</li>
+            <li data-category="business">Business</li>
+            <li data-category="health">Health</li>
+            <li data-category="entertainment">Entertainment</li>
+            <li data-category="science">Science</li>
+            <li data-category="politics">Politics</li>
+            <li data-category="lifestyle">Lifestyle</li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="homepage-section">
+            <h2>Trending News</h2>
+            <div class="trending-carousel" id="trending-carousel"></div>
+        </div>
+
+        <div class="homepage-section about">
+            <h2>About Apex Report</h2>
+            <p>
+                Apex Report is a premium news aggregator providing real-time updates globally.
+                Select your country, language, and explore trending and category-based news.
+            </p>
+        </div>
+
+        <div class="homepage-section">
+            <h2>News</h2>
+            <div class="news-grid" id="news-grid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const toggleButton = document.getElementById('theme-toggle');
+    toggleButton.addEventListener('click', () => {
+        const body = document.body;
+        const newTheme = body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        body.setAttribute('data-theme', newTheme);
+        localStorage.setItem('apexTheme', newTheme);
+    });
+    const savedTheme = localStorage.getItem('apexTheme');
+    if(savedTheme) document.body.setAttribute('data-theme', savedTheme);
+
+    const newsGrid = document.getElementById('news-grid');
+    const trendingCarousel = document.getElementById('trending-carousel');
+    const categories = document.querySelectorAll('#news-categories li');
+
+    function fetchNews(country='us', language='en', category='general') {
+        fetch(`/get_news?country=${country}&language=${language}&category=${category}`)
+        .then(res => res.json())
+        .then(data => {
+            newsGrid.innerHTML='';
+            trendingCarousel.innerHTML='';
+            data.forEach(item => {
+                // News Grid
+                const card = document.createElement('div');
+                card.className='news-card';
+                card.innerHTML=`
+                    <img src="${item.image}" alt="News Image">
+                    <div class="news-card-content">
+                        <h4>${item.title}</h4>
+                        <p>${item.summary}</p>
+                        <div class="read-more" onclick="window.open('${item.url}','_blank')">Read More</div>
+                    </div>`;
+                newsGrid.appendChild(card);
+
+                // Trending
+                const trendingItem = document.createElement('div');
+                trendingItem.className='trending-item';
+                trendingItem.innerHTML=`<h4>${item.title}</h4><p>${item.summary}</p>`;
+                trendingCarousel.appendChild(trendingItem);
+            });
+        })
+        .catch(err=>console.log(err));
+    }
+
+    // Initial load
+    fetchNews();
+
+    // Category Click
+    categories.forEach(cat=>{
+        cat.addEventListener('click', ()=>{
+            categories.forEach(c=>c.classList.remove('active'));
+            cat.classList.add('active');
+            const country = document.getElementById('region-selector').value;
+            const language = document.getElementById('language-selector').value;
+            fetchNews(country, language, cat.dataset.category);
+        });
+    });
+
+    // Country change
+    document.getElementById('region-selector').addEventListener('change', ()=>{
+        const country = document.getElementById('region-selector').value;
+        const language = document.getElementById('language-selector').value;
+        const category = document.querySelector('#news-categories li.active').dataset.category;
+        fetchNews(country, language, category);
+    });
+
+    // Language change
+    document.getElementById('language-selector').addEventListener('change', ()=>{
+        const country = document.getElementById('region-selector').value;
+        const language = document.getElementById('language-selector').value;
+        const category = document.querySelector('#news-categories li.active').dataset.category;
+        fetchNews(country, language, category);
+    });
+</script>
+
+</body>
+</html>
